@@ -17,6 +17,33 @@ setting and rules.
 - **Locally:** serve the folder with any static server, for example
   `python3 -m http.server 8000`, then open http://localhost:8000.
 
+## Android app (APK)
+
+Every push to `main` builds an APK and attaches it to a
+[GitHub release](https://github.com/padawinz-png/Ramen/releases/latest).
+Direct download of the newest one:
+https://github.com/padawinz-png/Ramen/releases/latest/download/ramen-counter.apk
+
+On the phone, open the file and allow installs from your browser or file
+manager if Android asks. The app runs full screen in portrait.
+
+The app is a thin Android shell (`android/`) around the web game. It loads the
+live GitHub Pages copy, so game changes still arrive through 🐞 › Update with no
+new APK. A copy of the game is bundled inside the APK for a first launch with no
+internet. A new APK is only needed when the Android shell itself changes.
+
+Build it yourself (needs JDK 17 and the Android SDK):
+
+```
+cd android
+./gradlew assembleRelease
+# → android/app/build/outputs/apk/release/app-release.apk
+```
+
+APKs are signed with `android/app/sideload.keystore`, a shared key that is not
+secret. It only exists so each new APK installs over the last one. Replace it
+with a private key before publishing to Google Play.
+
 ## How a day works
 
 1. **Morning notice:** what is new today, and what is sold out.
@@ -69,4 +96,5 @@ js/update.js          update check and install
 js/audio.js           synthesized sound effects
 sw.js                 service worker (offline + updates)
 scripts/stamp.sh      stamps a build id (used by the deploy workflow)
+android/              Android app shell (WebView) that builds the APK
 ```
