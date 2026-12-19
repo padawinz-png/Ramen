@@ -153,6 +153,7 @@
     el.innerHTML =
       '<div class="upd-card">' +
       '<div class="srow"><span>Installed</span><b>' + window.APP_VERSION + ' · build ' + window.APP_BUILD + '</b></div>' +
+      (Updater.android ? '<div class="srow"><span>Android app</span><b>' + Updater.android.appVersion() + (Updater.bundled() ? ' · offline copy' : '') + '</b></div>' : '') +
       '<div class="srow"><span>On the server</span><b>' + (remote ? remote.version + ' · build ' + remote.build : '—') + '</b></div>' +
       (remote && remote.date ? '<div class="srow"><span>Published</span><b>' + new Date(remote.date).toLocaleString() + '</b></div>' : '') +
       (u.lastChecked ? '<div class="srow"><span>Last checked</span><b>' + u.lastChecked.toLocaleTimeString() + '</b></div>' : '') +
@@ -190,4 +191,6 @@
   }, 500);
 
   window.Debug = { open, close };
+  // Android back button: close the menu first.
+  window.RamenBack = () => { if (!panel.classList.contains('hidden')) { close(); return true; } return false; };
 })();

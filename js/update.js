@@ -16,8 +16,13 @@
 
   function set(patch) { Object.assign(state, patch); listeners.forEach((fn) => fn(state)); }
   const isLocal = () => window.APP_BUILD === '__BUILD__';
+  // Inside the Android app, when it fell back to the copy bundled in the APK.
+  const android = window.RamenAndroid || null;
+  const bundled = () => !!(android && android.isBundled());
+  const remoteBase = () => (bundled() ? android.gameUrl() : '');
 
   async function register() {
+    if (bundled()) { set({ message: 'Playing the copy inside the app. Update now loads the live game.' }); return; }
     if (!('serviceWorker' in navigator)) { set({ status: 'unsupported', message: 'This browser has no service worker support. Update will just reload the page.' }); return; }
     try {
       reg = await navigator.serviceWorker.register('sw.js');
@@ -41,7 +46,7 @@
   }
 
   async function fetchRemote() {
-    const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const res = await fetch(remoteBase() + 'version.json?t=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) throw new Error('Server answered ' + res.status);
     return res.json();
   }
@@ -74,6 +79,7 @@
   }
 
   async function hardReload() {
+    if (bundled()) { android.openOnline(); return; }
     set({ status: 'downloading', message: 'Clearing cached files and reloading…', progress: 1 });
     try {
       if (window.caches) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))); }
@@ -84,6 +90,7 @@
   }
 
   async function apply() {
+    if (bundled()) { set({ status: 'downloading', progress: 1, message: 'Loading the live game…' }); android.openOnline(); return; }
     if (!reg) return hardReload();
     set({ status: 'downloading', progress: 0, message: 'Downloading the new version…' });
     try {
@@ -108,13 +115,13 @@
   function setPref(k, v) { prefs[k] = v; localStorage.setItem(PREF, JSON.stringify(prefs)); }
 
   window.Updater = {
-    state, prefs, check, apply, hardReload, setPref, isLocal,
+    state, prefs, check, apply, hardReload, setPref, isLocal, android, bundled,
     onChange(fn) { listeners.push(fn); },
   };
 
   window.addEventListener('load', async () => {
     await register();
-    if (prefs.checkOnLaunch && !isLocal()) {
+    if (prefs.checkOnLaunch && (!isLocal() || bundled())) {
       const has = await check();
       if (has) {
         const midShift = window.Game && Game.isRunning();
