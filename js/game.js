@@ -86,7 +86,7 @@
     const { order, bad } = makeOrder(opts.bad);
     const p = maxPatience();
     return {
-      id: ++S.orderNo, face: pick(D.FACES), name: pick(D.NAMES) + '-san',
+      id: ++S.orderNo, face: pick(D.FACES), look: window.ART ? ART.look() : null, name: pick(D.NAMES) + '-san',
       order, bad, patience: p, maxPatience: p, greeting: pick(D.GREETINGS),
     };
   }
@@ -128,7 +128,7 @@
     let html = '<ul class="notes">' + lines.join('') + '</ul>';
     if (S.soldOut) {
       const item = S.soldOut.type === 'broth' ? D.BROTHS.find((b) => b.id === S.soldOut.id) : D.TOPPINGS.find((t) => t.id === S.soldOut.id);
-      html += '<div class="soldout-note">SOLD OUT TODAY<br><b>' + (item.icon || '🍲') + ' ' + item.name + (S.soldOut.type === 'broth' ? ' broth' : '') + '</b><br><small>Refuse any slip that asks for it.</small></div>';
+      html += '<div class="soldout-note">SOLD OUT TODAY<br><b>' + (window.ART ? (ART.icon(item.id) || ART.icon('bowl')) : (item.icon || '🍲')) + ' ' + item.name + (S.soldOut.type === 'broth' ? ' broth' : '') + '</b><br><small>Refuse any slip that asks for it.</small></div>';
     }
     html += '<p class="muted">Rent tonight: ' + yen(rentToday()) + ' · Savings: ' + yen(S.money) + '</p>';
     $('bulletin-body').innerHTML = html;
@@ -497,6 +497,9 @@
     $('boil-zones').innerHTML = seg(0, z[0], 'raw', 'raw') + seg(z[0], z[1], 'firm', 'firm') + seg(z[1], z[2], 'regular', 'reg') + seg(z[2], z[3], 'soft', 'soft') + seg(z[3], 100, 'mush', 'mush');
   }
 
+  function icon(t) { return (window.ART && ART.icon(t.id)) || t.icon; }
+  function chiliIcon() { return window.ART ? ART.icon('chili') : '🌶️'; }
+
   function renderStations() {
     const order = S.current && C.get('showAnswer') ? S.current.order : null;
     $('broths').innerHTML = broths().map((b) => {
@@ -507,11 +510,11 @@
     $('toppings').innerHTML = toppings().map((t) => {
       const so = isSoldOut('topping', t.id);
       const cls = ['top', S.bowl && S.bowl.toppings.has(t.id) ? 'on' : '', so ? 'soldout' : '', order && order.toppings.includes(t.id) ? 'hint' : ''].join(' ');
-      return '<button class="' + cls + '" data-top="' + t.id + '"><span class="ti">' + t.icon + '</span><span>' + t.name + '</span></button>';
+      return '<button class="' + cls + '" data-top="' + t.id + '"><span class="ti">' + icon(t) + '</span><span>' + t.name + '</span></button>';
     }).join('');
     $('chili-station').classList.toggle('hidden', !chiliOn());
     const lvl = S.bowl ? S.bowl.spice : 0;
-    $('chili-dots').innerHTML = Array.from({ length: C.get('maxSpice') }, (_, i) => '<span class="' + (i < lvl ? 'on' : '') + (order && i < order.spice ? ' hint' : '') + '">🌶️</span>').join('');
+    $('chili-dots').innerHTML = Array.from({ length: C.get('maxSpice') }, (_, i) => '<span class="' + (i < lvl ? 'on' : '') + (order && i < order.spice ? ' hint' : '') + '">' + chiliIcon() + '</span>').join('');
     renderZones();
     renderBoiler();
     $('btn-refuse').classList.toggle('hidden', !soldOutOn());
@@ -531,13 +534,13 @@
       const t = D.TOPPINGS.find((x) => x.id === id);
       const ang = (i / Math.max(1, tops.length)) * Math.PI * 2 - Math.PI / 2;
       const r = tops.length === 1 ? 0 : 28;
-      return '<span style="left:calc(50% + ' + (Math.cos(ang) * r) + '%);top:calc(50% + ' + (Math.sin(ang) * r) + '%)">' + t.icon + '</span>';
+      return '<span style="left:calc(50% + ' + (Math.cos(ang) * r) + '%);top:calc(50% + ' + (Math.sin(ang) * r) + '%)">' + icon(t) + '</span>';
     }).join('');
     const parts = [];
     if (broth) parts.push(broth.name);
     if (b.noodles) parts.push(labelZone(b.noodles) + ' noodles');
     if (tops.length) parts.push(tops.length + ' topping' + (tops.length > 1 ? 's' : ''));
-    if (b.spice) parts.push('🌶️×' + b.spice);
+    if (b.spice) parts.push('chili ×' + b.spice);
     $('bowl-label').textContent = parts.length ? parts.join(' · ') : 'Empty bowl';
   }
   function lighten(hex) {
@@ -561,8 +564,8 @@
     let h = '';
     h += '<div class="sl"><span>Broth</span><b>' + broth.name + ' <i>' + broth.jp + '</i></b></div>';
     h += '<div class="sl"><span>Noodles</span><b>' + firm.name + ' <i>' + firm.jp + '</i></b></div>';
-    h += '<div class="sl wide"><span>Toppings</span><b>' + tops.map((t) => '<em>' + t.icon + ' ' + t.name + '</em>').join('') + '</b></div>';
-    if (chiliOn()) h += '<div class="sl"><span>Chili</span><b>' + (o.spice ? '🌶️'.repeat(o.spice) : 'none') + '</b></div>';
+    h += '<div class="sl wide"><span>Toppings</span><b>' + tops.map((t) => '<em>' + icon(t) + ' ' + t.name + '</em>').join('') + '</b></div>';
+    if (chiliOn()) h += '<div class="sl"><span>Chili</span><b>' + (o.spice ? chiliIcon().repeat(o.spice) : 'none') + '</b></div>';
     h += '<div class="sl total ' + (chiliOn() ? '' : 'wide') + '"><span>Price</span><b>' + yen(priceOf(o)) + '</b></div>';
     $('slip-body').innerHTML = h;
   }
@@ -570,13 +573,14 @@
   function renderCustomer() {
     const c = S.current;
     $('customer').classList.toggle('empty', !c);
-    $('cust-face').textContent = c ? c.face : '🪑';
+    if (window.ART) $('cust-face').innerHTML = c ? ART.customer(c.look) : ART.icon('bowl', 'seat');
+    else $('cust-face').textContent = c ? c.face : '🪑';
     $('cust-name').textContent = c ? c.name : '';
     if (!c) $('cust-patience').style.width = '0%';
   }
 
   function renderQueue() {
-    $('queue').innerHTML = S.queue.map((c) => '<div class="qp" style="--p:1"><span>' + c.face + '</span></div>').join('');
+    $('queue').innerHTML = S.queue.map((c) => '<div class="qp" style="--p:1"><span>' + (window.ART ? ART.customer(c.look) : c.face) + '</span></div>').join('');
   }
 
   function renderAll() {

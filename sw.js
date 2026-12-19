@@ -11,6 +11,8 @@ const ASSETS = [
   'js/config.js',
   'js/data.js',
   'js/audio.js',
+  'js/art.js',
+  'fonts/fredoka-latin.woff2',
   'js/game.js',
   'js/update.js',
   'js/debug.js',
