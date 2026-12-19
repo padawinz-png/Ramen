@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#2b1d14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Ramen Counter</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="hud-day">Day <b id="hud-day">1</b></div>
+    <div class="hud-clock"><div id="hud-clock-fill"></div><span id="hud-clock-text">11:00</span></div>
+    <div class="hud-money">¥<b id="hud-money">0</b></div>
+    <button id="btn-debug" class="icon-btn" aria-label="Debug menu">🐞</button>
+  </header>
+
+  <section id="counter">
+    <div class="noren"><span>ら</span><span>ー</span><span>め</span><span>ん</span></div>
+    <div id="queue"></div>
+    <div id="customer" class="empty">
+      <div id="cust-bubble" class="bubble hidden"></div>
+      <div id="cust-face">🪑</div>
+      <div id="cust-name"></div>
+      <div class="patience"><div id="cust-patience"></div></div>
+    </div>
+    <button id="btn-bulletin" class="bulletin-pin" aria-label="Today's notice">📌</button>
+    <div class="counter-top"></div>
+  </section>
+
+  <section id="slip-area">
+    <div id="slip" class="slip hidden">
+      <div class="slip-head"><span>注文票 ORDER</span><span id="slip-no">#001</span></div>
+      <div id="slip-body"></div>
+    </div>
+    <div id="slip-empty" class="slip-empty">Waiting for a customer…</div>
+  </section>
+
+  <section id="kitchen">
+    <div id="bowl-wrap">
+      <div id="bowl">
+        <div id="bowl-broth"></div>
+        <div id="bowl-noodles"></div>
+        <div id="bowl-chili"></div>
+        <div id="bowl-toppings"></div>
+      </div>
+      <div id="bowl-label">Empty bowl</div>
+    </div>
+
+    <div id="stations">
+      <div class="station">
+        <div class="station-title">1 · Broth</div>
+        <div id="broths" class="row"></div>
+      </div>
+      <div class="station">
+        <div class="station-title">2 · Noodles <span id="noodle-status"></span></div>
+        <div class="boiler">
+          <div id="boil-bar"><div id="boil-zones"></div><div id="boil-fill"></div><div id="boil-needle"></div></div>
+          <button id="btn-noodle" class="btn">Drop noodles</button>
+        </div>
+      </div>
+      <div class="station">
+        <div class="station-title">3 · Toppings</div>
+        <div id="toppings" class="grid"></div>
+      </div>
+      <div class="station" id="chili-station">
+        <div class="station-title">4 · Chili oil <span id="chili-level"></span></div>
+        <div class="row"><button id="btn-chili-minus" class="btn small">−</button><div id="chili-dots"></div><button id="btn-chili" class="btn small">+ 🌶️</button></div>
+      </div>
+    </div>
+
+  </section>
+  <div id="actions">
+      <button id="btn-trash" class="btn ghost">🗑️ Toss</button>
+      <button id="btn-refuse" class="btn warn">🙇 Refuse</button>
+      <button id="btn-serve" class="btn primary">🍜 Serve</button>
+    </div>
+
+  <div id="toasts"></div>
+  <div id="fps" class="hidden"></div>
+
+  <!-- Title -->
+  <div id="screen-title" class="overlay">
+    <div class="card title-card">
+      <div class="title-bowl">🍜</div>
+      <h1>Ramen Counter</h1>
+      <p class="sub">Read the slip. Cook the bowl. Keep the shop open.</p>
+      <button id="btn-continue" class="btn primary big hidden">Continue</button>
+      <button id="btn-new" class="btn big">New game</button>
+      <p class="tiny" id="title-version"></p>
+    </div>
+  </div>
+
+  <!-- Morning notice -->
+  <div id="screen-bulletin" class="overlay hidden">
+    <div class="card notice">
+      <h2 id="bulletin-title">Day 1</h2>
+      <div id="bulletin-body"></div>
+      <button id="btn-open-shop" class="btn primary big">Open the shop</button>
+    </div>
+  </div>
+
+  <!-- End of day -->
+  <div id="screen-summary" class="overlay hidden">
+    <div class="card">
+      <h2 id="summary-title">Closing time</h2>
+      <div id="summary-body"></div>
+      <div id="summary-shop"></div>
+      <button id="btn-next-day" class="btn primary big">Next day</button>
+    </div>
+  </div>
+
+  <!-- Debug -->
+  <div id="debug" class="hidden">
+    <div class="debug-head">
+      <b title="Debug">🐞</b>
+      <div class="debug-tabs">
+        <button data-tab="values" class="active">Values</button>
+        <button data-tab="cheats">Cheats</button>
+        <button data-tab="test">Test</button>
+        <button data-tab="update">Update</button>
+      </div>
+      <button id="btn-debug-close" class="icon-btn">✕</button>
+    </div>
+    <div class="debug-body">
+      <div data-pane="values" class="pane active"></div>
+      <div data-pane="cheats" class="pane"></div>
+      <div data-pane="test" class="pane"></div>
+      <div data-pane="update" class="pane"></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/version.js"></script>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/update.js"></script>
+<script src="js/debug.js"></script>
+</body>
+</html>
